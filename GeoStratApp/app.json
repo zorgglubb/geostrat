@@ -1,0 +1,45 @@
+{
+  "expo": {
+    "name": "GeoStrat Munsell",
+    "slug": "geostrat",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#1a1a2e"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.geostrat.munsell",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Prise de photo de coupes stratigraphiques",
+        "NSPhotoLibraryUsageDescription": "Accès aux photos de coupes stratigraphiques",
+        "NSPhotoLibraryAddUsageDescription": "Sauvegarde des rapports d'analyse"
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#1a1a2e"
+      },
+      "package": "com.geostrat.munsell",
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ]
+    },
+    "plugins": [
+      [
+        "expo-image-picker",
+        { "photosPermission": "Autoriser GeoStrat à accéder à la galerie pour importer des photos de terrain." }
+      ]
+    ],
+    "extra": {
+      "eas": { "projectId": "35e06436-5895-4ff0-aca7-365ed44b19d2" }
+    }
+  }
+}
