@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GeoStrat Munsell — Analyse chromatique stratigraphique</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=IBM+Plex+Mono:wght@400;600&family=Source+Serif+4:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --green:  #0F6E56;
+  --green2: #1D9E75;
+  --green3: #c9e8dd;
+  --cream:  #F5F0E8;
+  --dark:   #1a1a1a;
+  --mid:    #4a4a4a;
+  --card:   #ffffff;
+  --border: rgba(15,110,86,0.12);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--cream);
+  color:var(--dark);
+  font-family:'Source Serif 4',Georgia,serif;
+  font-weight:300;
+  min-height:100vh;
+}
+
+/* ── HEADER ── */
+.app-header{
+  background:var(--green);
+  padding:20px 32px;
+  display:flex;align-items:center;gap:16px;
+  position:sticky;top:0;z-index:100;
+  box-shadow:0 2px 20px rgba(0,0,0,0.15);
+}
+.app-header h1{
+  font-family:'Playfair Display',serif;
+  font-size:22px;font-weight:900;
+  color:#fff;
+  letter-spacing:-0.5px;
+}
+.app-header h1 em{font-style:italic;color:var(--green3)}
+.header-badge{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:9px;letter-spacing:2px;
+  color:rgba(255,255,255,0.5);
+  border:1px solid rgba(255,255,255,0.2);
+  padding:3px 8px;border-radius:2px;
+  text-transform:uppercase;margin-left:auto;
+}
+
+/* ── LAYOUT ── */
+.app-body{
+  max-width:1400px;margin:0 auto;
+  padding:32px;
+  display:grid;
+  grid-template-columns:1fr 420px;
+  gap:24px;
+  align-items:start;
+}
+
+/* ── UPLOAD ZONE ── */
+.upload-zone{
+  border:2px dashed rgba(15,110,86,0.3);
+  border-radius:12px;
+  background:#fff;
+  min-height:480px;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  gap:16px;
+  cursor:pointer;
+  transition:border-color 0.2s,background 0.2s;
+  position:relative;
+  overflow:hidden;
+}
+.upload-zone:hover{border-color:var(--green2);background:#fafaf7}
+.upload-zone.dragover{border-color:var(--green);background:var(--green3)}
+.upload-icon{font-size:52px;opacity:0.4}
+.upload-title{
+  font-family:'Playfair Display',serif;
+  font-size:22px;font-weight:700;
+  color:var(--mid);
+}
+.upload-hint{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:11px;color:#aaa;letter-spacing:0.5px;
+}
+.upload-btn-label{
+  background:var(--green);color:#fff;
+  font-family:'IBM Plex Mono',monospace;
+  font-size:12px;font-weight:600;
+  padding:10px 24px;border-radius:6px;
+  cursor:pointer;letter-spacing:0.5px;
+  transition:background 0.2s;
+}
+.upload-btn-label:hover{background:var(--green2)}
+#file-input{display:none}
+
+/* ── IMAGE CONTAINER ── */
+.image-container{
+  position:relative;
+  border-radius:12px;overflow:hidden;
+  background:#000;
+  display:none;
+  box-shadow:0 8px 40px rgba(0,0,0,0.12);
+}
+#main-img{
+  width:100%;display:block;
+  max-height:70vh;object-fit:contain;
+}
+#overlay-svg{
+  position:absolute;top:0;left:0;
+  width:100%;height:100%;
+  pointer-events:none;
+}
+
+/* ── CONTROLS ── */
+.controls-card{
+  background:#fff;
+  border-radius:12px;
+  padding:20px;
+  border:1px solid var(--border);
+  margin-bottom:20px;
+}
+.controls-card h3{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:11px;letter-spacing:2px;
+  text-transform:uppercase;color:var(--green);
+  margin-bottom:16px;
+}
+.control-row{
+  display:flex;align-items:center;
+  justify-content:space-between;
+  margin-bottom:12px;
+  gap:12px;
+}
+.control-label{
+  font-size:13px;color:var(--mid);
+  font-family:'IBM Plex Mono',monospace;
+}
+.stepper{display:flex;align-items:center;gap:8px}
+.step-btn{
+  width:30px;height:30px;
+  border:1px solid var(--border);
+  border-radius:6px;
+  background:#fff;color:var(--green);
+  font-size:18px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:background 0.15s;
+  line-height:1;
+}
+.step-btn:hover{background:var(--green3)}
+.step-val{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:16px;font-weight:600;
+  color:var(--green);width:28px;text-align:center;
+}
+.analyze-btn{
+  width:100%;padding:14px;
+  background:var(--green);color:#fff;
+  border:none;border-radius:8px;
+  font-family:'IBM Plex Mono',monospace;
+  font-size:14px;font-weight:600;
+  cursor:pointer;letter-spacing:0.5px;
+  transition:background 0.2s,transform 0.15s;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.analyze-btn:hover:not(:disabled){background:var(--green2);transform:translateY(-1px)}
+.analyze-btn:disabled{opacity:0.5;cursor:not-allowed}
+.pdf-btn{
+  width:100%;padding:11px;
+  background:transparent;
+  border:1.5px solid var(--green);
+  border-radius:8px;
+  color:var(--green);
+  font-family:'IBM Plex Mono',monospace;
+  font-size:12px;font-weight:600;
+  cursor:pointer;letter-spacing:0.5px;
+  transition:background 0.2s;
+  margin-top:8px;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.pdf-btn:hover:not(:disabled){background:var(--green3)}
+.pdf-btn:disabled{opacity:0.4;cursor:not-allowed}
+
+/* ── COLOR BAR ── */
+.color-bar{
+  display:flex;height:10px;
+  border-radius:5px;overflow:hidden;
+  margin-bottom:16px;
+  border:1px solid rgba(0,0,0,0.06);
+  display:none;
+}
+.color-bar-seg{height:100%}
+
+/* ── RESULTS ── */
+.results-header{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:11px;letter-spacing:2px;
+  text-transform:uppercase;color:var(--green);
+  margin-bottom:12px;
+  display:none;
+}
+.layers-list{display:flex;flex-direction:column;gap:6px}
+
+/* ── LAYER CARD ── */
+.layer-card{
+  background:#fff;
+  border-radius:10px;
+  padding:12px;
+  border:1px solid var(--border);
+  display:flex;align-items:center;gap:10px;
+  cursor:pointer;
+  transition:border-color 0.2s,box-shadow 0.2s;
+}
+.layer-card:hover{border-color:var(--green2);box-shadow:0 2px 12px rgba(15,110,86,0.1)}
+.layer-card.active{border-color:var(--green);box-shadow:0 0 0 2px rgba(15,110,86,0.2)}
+.layer-swatch{
+  width:46px;height:46px;
+  border-radius:8px;flex-shrink:0;
+  border:1px solid rgba(0,0,0,0.08);
+  display:flex;align-items:center;justify-content:center;
+  flex-direction:column;gap:1px;
+}
+.swatch-pct{font-size:12px;font-weight:800;font-family:'IBM Plex Mono',monospace}
+.swatch-rank{font-size:9px;opacity:0.5;font-family:'IBM Plex Mono',monospace}
+.layer-info{flex:1;min-width:0}
+.layer-munsell{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:15px;font-weight:600;
+  color:var(--dark);
+}
+.layer-name{font-size:12px;color:#888;margin-top:1px}
+.layer-bar-wrap{
+  height:4px;background:#eee;
+  border-radius:2px;margin-top:5px;overflow:hidden;
+}
+.layer-bar-fill{height:100%;border-radius:2px}
+.layer-badges{display:flex;gap:4px;margin-top:5px;flex-wrap:wrap}
+.badge-pill{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:9px;padding:2px 6px;
+  border-radius:3px;background:#f0f0f0;color:#555;
+  font-weight:600;
+}
+.badge-conf-high{background:#e8f5f0;color:#0F6E56}
+.badge-conf-mid{background:#fff9e6;color:#856404}
+.badge-conf-low{background:#fdecea;color:#b91c1c}
+
+/* ── LOADING ── */
+.loading{
+  display:none;
+  flex-direction:column;align-items:center;gap:12px;
+  padding:32px;color:var(--mid);
+}
+.spinner{
+  width:36px;height:36px;
+  border:3px solid var(--green3);
+  border-top-color:var(--green);
+  border-radius:50%;
+  animation:spin 0.8s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-text{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:12px;letter-spacing:1px;color:var(--green);
+}
+
+/* ── METADATA ── */
+.meta-section{
+  background:#fff;border-radius:12px;
+  padding:20px;border:1px solid var(--border);
+  margin-top:16px;
+}
+.meta-section h3{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:11px;letter-spacing:2px;
+  text-transform:uppercase;color:var(--green);
+  margin-bottom:14px;
+}
+.meta-field{margin-bottom:10px}
+.meta-field label{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:10px;color:#aaa;letter-spacing:1px;
+  text-transform:uppercase;display:block;margin-bottom:4px;
+}
+.meta-field input,
+.meta-field textarea{
+  width:100%;
+  font-family:'Source Serif 4',serif;
+  font-size:13px;color:var(--dark);
+  border:1px solid var(--border);
+  border-radius:6px;padding:7px 10px;
+  background:#fafaf7;outline:none;
+  transition:border-color 0.2s;
+  resize:vertical;
+}
+.meta-field input:focus,
+.meta-field textarea:focus{border-color:var(--green2)}
+
+/* ── RESPONSIVE ── */
+@media(max-width:900px){
+  .app-body{grid-template-columns:1fr}
+  .sidebar{order:-1}
+}
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <h1>GeoStrat <em>Munsell</em></h1>
+  <span class="header-badge">K-means · CIELAB · ASTM D1535</span>
+</div>
+
+<div class="app-body">
+
+  <!-- ── COLONNE GAUCHE : image ── -->
+  <div class="left-col">
+
+    <!-- Zone upload -->
+    <div class="upload-zone" id="upload-zone">
+      <div class="upload-icon">🪨</div>
+      <div class="upload-title">Photo de coupe stratigraphique</div>
+      <div class="upload-hint">GLISSEZ UNE IMAGE ICI — OU</div>
+      <label class="upload-btn-label">
+        Parcourir…
+        <input type="file" id="file-input" accept="image/*">
+      </label>
+      <div class="upload-hint">JPG · PNG · WEBP</div>
+    </div>
+
+    <!-- Conteneur image + overlay SVG -->
+    <div class="image-container" id="image-container">
+      <img id="main-img" alt="Coupe stratigraphique">
+      <svg id="overlay-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+
+    <!-- Canvas caché pour lire les pixels -->
+    <canvas id="pixel-canvas" style="display:none"></canvas>
+
+  </div>
+
+  <!-- ── COLONNE DROITE : contrôles + résultats ── -->
+  <div class="sidebar">
+
+    <div class="controls-card">
+      <h3>⚙ Paramètres</h3>
+      <div class="control-row">
+        <span class="control-label">Couleurs dominantes</span>
+        <div class="stepper">
+          <button class="step-btn" id="btn-minus">−</button>
+          <span class="step-val" id="n-val">20</span>
+          <button class="step-btn" id="btn-plus">+</button>
+        </div>
+      </div>
+      <div class="control-row">
+        <span class="control-label">Grille analyse</span>
+        <div class="stepper">
+          <button class="step-btn" id="btn-grid-minus">−</button>
+          <span class="step-val" id="grid-val">20</span>
+          <button class="step-btn" id="btn-grid-plus">+</button>
+        </div>
+      </div>
+      <button class="analyze-btn" id="analyze-btn" disabled>
+        🔬 Analyser
+      </button>
+      <button class="pdf-btn" id="pdf-btn" disabled>
+        📄 Exporter PDF
+      </button>
+    </div>
+
+    <div class="loading" id="loading">
+      <div class="spinner"></div>
+      <div class="loading-text" id="loading-text">Extraction des pixels…</div>
+    </div>
+
+    <div class="color-bar" id="color-bar"></div>
+    <div class="results-header" id="results-header">Résultats — Notation Munsell</div>
+    <div class="layers-list" id="layers-list"></div>
+
+    <div class="meta-section">
+      <h3>📋 Métadonnées terrain</h3>
+      <div class="meta-field"><label>Localisation</label><input id="m-location" placeholder="ex: Falaise de Biarritz, 43.48°N"></div>
+      <div class="meta-field"><label>Formation géologique</label><input id="m-formation" placeholder="ex: Flysch crétacé supérieur"></div>
+      <div class="meta-field"><label>Opérateur</label><input id="m-operator" placeholder="Nom prénom"></div>
+      <div class="meta-field"><label>Date terrain</label><input id="m-date" type="date"></div>
+      <div class="meta-field"><label>Âge estimé</label><input id="m-age" placeholder="ex: Campanien ~75 Ma"></div>
+      <div class="meta-field"><label>Observations</label><textarea id="m-notes" rows="3" placeholder="Pendage, faciès, fossiles…"></textarea></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════════════
+// TABLE MUNSELL (RGB → Munsell via CIELAB ΔE)
+// ════════════════════════════════════════════════════════════════
+const MUNSELL_TABLE = [
+  ["N",0,0,0,0,0,"Noir"],["N",1,0,10,0,0,"Noir ardoise"],["N",2,0,20,0,0,"Gris très foncé"],
+  ["N",3,0,30,0,0,"Gris foncé"],["N",4,0,40,0,0,"Gris moyen"],["N",5,0,50,0,0,"Gris"],
+  ["N",6,0,60,0,0,"Gris clair"],["N",7,0,70,0,0,"Gris très clair"],["N",8,0,80,0,0,"Blanc grisâtre"],
+  ["N",9,0,90,0,0,"Blanc"],
+  ["5R",3,4,30,22,10,"Rouge sombre"],["5R",3,6,30,32,14,"Rouge brique foncé"],
+  ["5R",4,4,40,22,10,"Rouge terne"],["5R",4,6,40,32,15,"Rouge brique"],
+  ["5R",4,8,40,42,18,"Rouge moyen"],["5R",5,6,50,32,14,"Rouge vif"],
+  ["5R",6,4,60,20,9,"Rose rouge"],["5R",7,4,70,18,8,"Rose"],
+  ["10R",3,4,30,18,14,"Brun rouge foncé"],["10R",3,6,30,26,20,"Brun rouge"],
+  ["10R",4,4,40,18,14,"Brun rougeâtre"],["10R",4,6,40,26,20,"Rouge brun moyen"],
+  ["10R",5,6,50,25,19,"Brun rouge moyen"],["10R",6,4,60,16,12,"Brun rouge clair"],
+  ["2.5YR",3,4,30,15,12,"Argile rouge foncée"],["2.5YR",4,6,40,22,18,"Grès rouge"],
+  ["2.5YR",5,6,50,20,16,"Grès rouge pâle"],
+  ["5YR",2,2,20,6,8,"Brun très foncé"],["5YR",3,2,30,6,8,"Brun foncé"],
+  ["5YR",3,4,30,12,16,"Brun foncé"],["5YR",3,6,30,18,22,"Brun foncé orangé"],
+  ["5YR",4,2,40,6,8,"Brun moyen foncé"],["5YR",4,4,40,12,16,"Brun moyen"],
+  ["5YR",4,6,40,18,22,"Brun moyen orangé"],["5YR",4,8,40,24,28,"Brun vif"],
+  ["5YR",5,2,50,6,8,"Brun pâle"],["5YR",5,4,50,12,16,"Brun orangé"],
+  ["5YR",5,6,50,17,22,"Brun orangé moyen"],["5YR",5,8,50,22,28,"Brun orangé vif"],
+  ["5YR",6,4,60,10,14,"Brun clair"],["5YR",6,6,60,15,20,"Brun clair orangé"],
+  ["5YR",7,4,70,9,12,"Brun très clair"],["5YR",8,2,80,4,6,"Beige clair"],
+  ["5YR",8,4,80,8,11,"Beige orangé"],
+  ["7.5YR",4,4,40,8,18,"Brun argile"],["7.5YR",5,6,50,10,22,"Limon brun"],
+  ["7.5YR",6,4,60,6,14,"Loess brun"],["7.5YR",7,4,70,5,12,"Calcaire jaunâtre"],
+  ["10YR",2,2,20,2,6,"Brun très foncé"],["10YR",3,2,30,2,8,"Brun foncé"],
+  ["10YR",3,4,30,4,14,"Brun foncé jaunâtre"],["10YR",4,2,40,2,8,"Brun olive foncé"],
+  ["10YR",4,4,40,4,14,"Brun jaunâtre"],["10YR",4,6,40,6,20,"Brun jaunâtre vif"],
+  ["10YR",5,2,50,2,8,"Brun grisâtre"],["10YR",5,4,50,4,14,"Brun jaunâtre moyen"],
+  ["10YR",5,6,50,5,19,"Brun jaunâtre vif"],["10YR",6,2,60,1,7,"Brun pâle"],
+  ["10YR",6,4,60,3,13,"Brun pâle jaunâtre"],["10YR",7,2,70,1,6,"Brun très pâle"],
+  ["10YR",7,4,70,2,11,"Brun très pâle jaunâtre"],["10YR",8,2,80,0,5,"Jaune pâle beige"],
+  ["10YR",8,4,80,1,10,"Jaune pâle"],
+  ["2.5Y",4,2,40,-1,9,"Marne foncée"],["2.5Y",5,2,50,-1,9,"Marne"],
+  ["2.5Y",6,2,60,-1,8,"Marne claire"],["2.5Y",7,2,70,0,7,"Calcaire marneux"],
+  ["2.5Y",8,2,80,0,6,"Calcaire blanc"],
+  ["5Y",3,2,30,-2,8,"Olive foncé"],["5Y",4,4,40,-4,18,"Olive moyen"],
+  ["5Y",5,4,50,-3,17,"Olive jaunâtre"],["5Y",6,4,60,-3,16,"Olive clair jaunâtre"],
+  ["5GY",4,2,40,-8,7,"Vert olive"],["5GY",4,4,40,-14,12,"Vert olive moyen"],
+  ["5GY",5,4,50,-13,11,"Glauconite"],
+  ["5G",4,2,40,-12,2,"Vert grisâtre"],["5G",4,3,40,-15,3,"Calcaire vert"],
+  ["5BG",3,2,30,-8,-4,"Bleu-vert foncé"],["5BG",4,4,40,-16,-8,"Schiste vert-bleu"],
+  ["5B",3,2,30,-4,-10,"Bleu ardoise foncé"],["5B",3,3,30,-6,-16,"Argilite bleue"],
+  ["5B",4,2,40,-4,-12,"Bleu ardoise"],["5B",5,2,50,-4,-11,"Bleu grisâtre"],
+  ["5PB",3,2,30,2,-12,"Bleu-violet foncé"],["5PB",4,2,40,2,-14,"Bleu-violet"],
+  ["5P",4,2,40,8,-10,"Violet foncé"],["5P",5,4,50,14,-16,"Violet moyen"],
+  ["5RP",4,4,40,18,-6,"Pourpre foncé"],["5RP",5,4,50,18,-6,"Pourpre"],
+];
+
+// ════════════════════════════════════════════════════════════════
+// CONVERSIONS COLORIMÉTRIQUES
+// ════════════════════════════════════════════════════════════════
+function sRGBtoLinear(c){const v=c/255;return v<=0.04045?v/12.92:Math.pow((v+0.055)/1.055,2.4)}
+function rgbToXYZ(r,g,b){
+  const rl=sRGBtoLinear(r),gl=sRGBtoLinear(g),bl=sRGBtoLinear(b);
+  return{X:rl*0.4124564+gl*0.3575761+bl*0.1804375,
+         Y:rl*0.2126729+gl*0.7151522+bl*0.0721750,
+         Z:rl*0.0193339+gl*0.1191920+bl*0.9503041};
+}
+function xyzToLab(X,Y,Z){
+  const f=t=>t>0.008856?Math.cbrt(t):7.787*t+16/116;
+  const fx=f(X/0.95047),fy=f(Y/1.0),fz=f(Z/1.08883);
+  return{L:116*fy-16,a:500*(fx-fy),b:200*(fy-fz)};
+}
+function rgbToLab(r,g,b){const xyz=rgbToXYZ(r,g,b);return xyzToLab(xyz.X,xyz.Y,xyz.Z)}
+
+function rgbToMunsell(r,g,b){
+  const lab=rgbToLab(r,g,b);
+  let best=null,bestDist=Infinity;
+  for(const e of MUNSELL_TABLE){
+    const d=Math.sqrt((lab.L-e[3])**2+(lab.a-e[4])**2+(lab.b-e[5])**2);
+    if(d<bestDist){bestDist=d;best=e}
+  }
+  const[hue,value,chroma,,,,name]=best;
+  const notation=hue==="N"?`N ${value}/`:`${hue} ${value}/${chroma}`;
+  return{notation,hue,value,chroma,name,
+    lab:{L:Math.round(lab.L*10)/10,a:Math.round(lab.a*10)/10,b:Math.round(lab.b*10)/10},
+    confidence:Math.round(Math.max(0,100-bestDist))};
+}
+
+function rgbToHex(r,g,b){return'#'+[r,g,b].map(v=>v.toString(16).padStart(2,'0')).join('')}
+
+// ════════════════════════════════════════════════════════════════
+// K-MEANS++ CIELAB
+// ════════════════════════════════════════════════════════════════
+function kMeans(pixels,k,maxIter=25){
+  const n=pixels.length;
+  if(n===0||k===0)return[];
+  k=Math.min(k,n);
+  // K-means++ init
+  const centroids=[pixels[Math.floor(Math.random()*n)].slice(0,3)];
+  for(let c=1;c<k;c++){
+    const dists=pixels.map(px=>{
+      let minD=Infinity;
+      for(const cent of centroids){const d=(px[0]-cent[0])**2+(px[1]-cent[1])**2+(px[2]-cent[2])**2;if(d<minD)minD=d}
+      return minD;
+    });
+    const total=dists.reduce((a,b)=>a+b,0);
+    let rand=Math.random()*total,chosen=0;
+    for(let i=0;i<n;i++){rand-=dists[i];if(rand<=0){chosen=i;break}}
+    centroids.push(pixels[chosen].slice(0,3));
+  }
+  const assignments=new Int32Array(n);
+  for(let iter=0;iter<maxIter;iter++){
+    let changed=false;
+    for(let i=0;i<n;i++){
+      const px=pixels[i];let bestD=Infinity,bestK=0;
+      for(let j=0;j<k;j++){
+        const c=centroids[j];
+        const d=(px[0]-c[0])**2+(px[1]-c[1])**2+(px[2]-c[2])**2;
+        if(d<bestD){bestD=d;bestK=j}
+      }
+      if(assignments[i]!==bestK){assignments[i]=bestK;changed=true}
+    }
+    if(!changed)break;
+    const sums=Array.from({length:k},()=>[0,0,0]);
+    const counts=new Int32Array(k);
+    for(let i=0;i<n;i++){const j=assignments[i];for(let d=0;d<3;d++)sums[j][d]+=pixels[i][d];counts[j]++}
+    for(let j=0;j<k;j++)if(counts[j]>0)centroids[j]=sums[j].map(v=>v/counts[j]);
+  }
+  // Résultats avec RGB original et profondeur
+  const cd=Array.from({length:k},()=>({size:0,sR:0,sG:0,sB:0,sDepth:0}));
+  for(let i=0;i<n;i++){
+    const j=assignments[i];
+    cd[j].size++;cd[j].sR+=pixels[i][3];cd[j].sG+=pixels[i][4];
+    cd[j].sB+=pixels[i][5];cd[j].sDepth+=pixels[i][6];
+  }
+  return cd.filter(c=>c.size>0).map(c=>({
+    size:c.size,
+    r:Math.round(c.sR/c.size),g:Math.round(c.sG/c.size),b:Math.round(c.sB/c.size),
+    depthFrac:c.sDepth/c.size,
+  }));
+}
+
+// ════════════════════════════════════════════════════════════════
+// EXTRACTION PIXELS VIA CANVAS (navigateur = accès direct !)
+// ════════════════════════════════════════════════════════════════
+function extractPixels(img, gridW, gridH){
+  const canvas=document.getElementById('pixel-canvas');
+  canvas.width=gridW;canvas.height=gridH;
+  const ctx=canvas.getContext('2d');
+  ctx.drawImage(img,0,0,gridW,gridH);
+  const data=ctx.getImageData(0,0,gridW,gridH).data;
+  const pixels=[];
+  for(let row=0;row<gridH;row++){
+    for(let col=0;col<gridW;col++){
+      const i=(row*gridW+col)*4;
+      const r=data[i],g=data[i+1],b=data[i+2];
+      if(r+g+b<15||r+g+b>740)continue; // ignorer noir pur et blanc pur
+      const lab=rgbToLab(r,g,b);
+      pixels.push([lab.L,lab.a,lab.b,r,g,b,row/gridH]);
+    }
+  }
+  return pixels;
+}
+
+// ════════════════════════════════════════════════════════════════
+// ÉTAT DE L'APPLICATION
+// ════════════════════════════════════════════════════════════════
+let imgEl=null, currentLayers=[], nClusters=20, gridSize=20, activeLayerId=null;
+
+// ════════════════════════════════════════════════════════════════
+// UI
+// ════════════════════════════════════════════════════════════════
+const fileInput=document.getElementById('file-input');
+const uploadZone=document.getElementById('upload-zone');
+const imageContainer=document.getElementById('image-container');
+const mainImg=document.getElementById('main-img');
+const overlaySvg=document.getElementById('overlay-svg');
+const analyzeBtn=document.getElementById('analyze-btn');
+const pdfBtn=document.getElementById('pdf-btn');
+const loadingEl=document.getElementById('loading');
+const loadingText=document.getElementById('loading-text');
+const colorBar=document.getElementById('color-bar');
+const resultsList=document.getElementById('layers-list');
+const resultsHeader=document.getElementById('results-header');
+
+// Stepper couleurs
+document.getElementById('btn-minus').onclick=()=>{nClusters=Math.max(5,nClusters-5);document.getElementById('n-val').textContent=nClusters};
+document.getElementById('btn-plus').onclick=()=>{nClusters=Math.min(30,nClusters+5);document.getElementById('n-val').textContent=nClusters};
+document.getElementById('btn-grid-minus').onclick=()=>{gridSize=Math.max(10,gridSize-10);document.getElementById('grid-val').textContent=gridSize};
+document.getElementById('btn-grid-plus').onclick=()=>{gridSize=Math.min(60,gridSize+10);document.getElementById('grid-val').textContent=gridSize};
+
+// Drag & drop
+uploadZone.addEventListener('dragover',e=>{e.preventDefault();uploadZone.classList.add('dragover')});
+uploadZone.addEventListener('dragleave',()=>uploadZone.classList.remove('dragover'));
+uploadZone.addEventListener('drop',e=>{e.preventDefault();uploadZone.classList.remove('dragover');const f=e.dataTransfer.files[0];if(f&&f.type.startsWith('image/'))loadImage(f)});
+uploadZone.addEventListener('click',()=>fileInput.click());
+fileInput.addEventListener('change',e=>{if(e.target.files[0])loadImage(e.target.files[0])});
+
+function loadImage(file){
+  const url=URL.createObjectURL(file);
+  mainImg.onload=()=>{
+    uploadZone.style.display='none';
+    imageContainer.style.display='block';
+    analyzeBtn.disabled=false;
+    currentLayers=[];
+    clearOverlay();
+    colorBar.style.display='none';
+    resultsHeader.style.display='none';
+    resultsList.innerHTML='';
+    pdfBtn.disabled=true;
+    imgEl=mainImg;
+  };
+  mainImg.src=url;
+}
+
+// ════════════════════════════════════════════════════════════════
+// ANALYSE PRINCIPALE
+// ════════════════════════════════════════════════════════════════
+analyzeBtn.addEventListener('click', async ()=>{
+  if(!imgEl)return;
+  analyzeBtn.disabled=true;
+  loadingEl.style.display='flex';
+  colorBar.style.display='none';
+  resultsHeader.style.display='none';
+  resultsList.innerHTML='';
+  clearOverlay();
+
+  // Petit délai pour laisser le DOM se mettre à jour
+  await new Promise(r=>setTimeout(r,50));
+
+  loadingText.textContent='Extraction des pixels…';
+  await new Promise(r=>setTimeout(r,30));
+
+  // Extraire les pixels via canvas (DIRECT dans le navigateur !)
+  const pixels=extractPixels(imgEl, gridSize*2, Math.round(gridSize*2*(imgEl.naturalHeight/imgEl.naturalWidth)));
+
+  loadingText.textContent=`K-means++ CIELAB (${pixels.length} points)…`;
+  await new Promise(r=>setTimeout(r,30));
+
+  // K-means
+  const raw=kMeans(pixels, nClusters);
+  raw.sort((a,b)=>b.size-a.size);
+
+  loadingText.textContent='Correspondance Munsell…';
+  await new Promise(r=>setTimeout(r,30));
+
+  // Convertir en résultats
+  currentLayers=raw.map((c,i)=>{
+    const munsell=rgbToMunsell(c.r,c.g,c.b);
+    return{
+      id:i+1, r:c.r, g:c.g, b:c.b,
+      hex:rgbToHex(c.r,c.g,c.b),
+      munsell,
+      surfacePct:Math.max(1,Math.round((c.size/pixels.length)*100)),
+      depthPct:Math.round(c.depthFrac*100),
+    };
+  }).filter(l=>l.surfacePct>=1);
+
+  loadingEl.style.display='none';
+  analyzeBtn.disabled=false;
+  pdfBtn.disabled=false;
+
+  renderResults();
+  renderOverlay();
+});
+
+// ════════════════════════════════════════════════════════════════
+// RENDU RÉSULTATS
+// ════════════════════════════════════════════════════════════════
+function renderResults(){
+  // Barre proportionnelle
+  colorBar.innerHTML=currentLayers.map(l=>
+    `<div class="color-bar-seg" style="flex:${l.surfacePct};background:${l.hex}"></div>`
+  ).join('');
+  colorBar.style.display='flex';
+  resultsHeader.style.display='block';
+  resultsHeader.textContent=`${currentLayers.length} couleurs dominantes — triées par surface`;
+
+  resultsList.innerHTML=currentLayers.map(layer=>{
+    const textColor=layer.munsell.value<5?'#fff':'#222';
+    const confClass=layer.munsell.confidence>=70?'badge-conf-high':layer.munsell.confidence>=40?'badge-conf-mid':'badge-conf-low';
+    return`<div class="layer-card" id="card-${layer.id}" onclick="toggleLayer(${layer.id})">
+      <div class="layer-swatch" style="background:${layer.hex}">
+        <span class="swatch-pct" style="color:${textColor}">${layer.surfacePct}%</span>
+        <span class="swatch-rank" style="color:${textColor}">#${layer.id}</span>
+      </div>
+      <div class="layer-info">
+        <div class="layer-munsell">${layer.munsell.notation}</div>
+        <div class="layer-name">${layer.munsell.name}</div>
+        <div class="layer-bar-wrap">
+          <div class="layer-bar-fill" style="width:${Math.min(layer.surfacePct,100)}%;background:${layer.hex}"></div>
+        </div>
+        <div class="layer-badges">
+          <span class="badge-pill">◼ ${layer.surfacePct}% surface</span>
+          <span class="badge-pill">↕ ${layer.depthPct}% prof.</span>
+          <span class="badge-pill ${confClass}">${layer.munsell.confidence}% conf.</span>
+          <span class="badge-pill" style="font-size:8px;color:#999">${layer.munsell.lab.L.toFixed(0)} ${layer.munsell.lab.a.toFixed(0)} ${layer.munsell.lab.b.toFixed(0)}</span>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ════════════════════════════════════════════════════════════════
+// OVERLAY SVG POLYGONES TRANSPARENTS
+// ════════════════════════════════════════════════════════════════
+function renderOverlay(){
+  const W=mainImg.offsetWidth, H=mainImg.offsetHeight;
+  overlaySvg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+
+  const COLS=4, ROWS=6;
+  const cellW=W/COLS, cellH=H/ROWS;
+  let svgContent='';
+
+  for(let row=0;row<ROWS;row++){
+    for(let col=0;col<COLS;col++){
+      const depthFrac=(row+0.5)/ROWS;
+      // Trouver la couche la plus proche en profondeur
+      let best=currentLayers[0];
+      let bestDist=Math.abs((currentLayers[0].depthPct/100)-depthFrac);
+      for(const l of currentLayers){
+        const d=Math.abs((l.depthPct/100)-depthFrac);
+        if(d<bestDist){bestDist=d;best=l}
+      }
+      const x=col*cellW, y=row*cellH;
+      const isActive=activeLayerId===best.id;
+      const opacity=isActive?0.6:0.28;
+      const textColor=best.munsell.value<5?'#ffffff':'#000000';
+      const fontSize=Math.min(cellW,cellH)*0.17;
+
+      svgContent+=`
+        <g class="zone-group" data-layer="${best.id}" style="cursor:pointer" onclick="toggleLayer(${best.id})">
+          <rect x="${x+1}" y="${y+1}" width="${cellW-2}" height="${cellH-2}"
+            fill="${best.hex}" fill-opacity="${opacity}"
+            stroke="${best.hex}" stroke-width="${isActive?2.5:1}" stroke-opacity="0.7" rx="4"/>
+          <text x="${x+cellW/2}" y="${y+cellH/2-fontSize*0.4}"
+            font-size="${fontSize}" font-weight="bold" fill="${textColor}" fill-opacity="0.95"
+            text-anchor="middle" dominant-baseline="middle"
+            font-family="'IBM Plex Mono', monospace">${best.munsell.notation}</text>
+          <text x="${x+cellW/2}" y="${y+cellH/2+fontSize*1.0}"
+            font-size="${fontSize*0.82}" fill="${textColor}" fill-opacity="0.7"
+            text-anchor="middle" dominant-baseline="middle">${best.surfacePct}%</text>
+        </g>`;
+    }
+  }
+
+  // Lignes de grille
+  for(let i=1;i<COLS;i++){
+    const x=i*cellW;
+    svgContent+=`<line x1="${x}" y1="0" x2="${x}" y2="${H}" stroke="rgba(255,255,255,0.25)" stroke-width="0.5"/>`;
+  }
+  for(let i=1;i<ROWS;i++){
+    const y=i*cellH;
+    svgContent+=`<line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="rgba(255,255,255,0.35)" stroke-width="1"/>`;
+  }
+
+  overlaySvg.innerHTML=svgContent;
+}
+
+function clearOverlay(){overlaySvg.innerHTML=''}
+
+function toggleLayer(id){
+  activeLayerId=activeLayerId===id?null:id;
+  // Mettre à jour les cartes
+  document.querySelectorAll('.layer-card').forEach(c=>c.classList.remove('active'));
+  if(activeLayerId){
+    const card=document.getElementById(`card-${activeLayerId}`);
+    if(card){card.classList.add('active');card.scrollIntoView({behavior:'smooth',block:'nearest'})}
+  }
+  renderOverlay();
+}
+
+// Redessiner l'overlay si la fenêtre est redimensionnée
+window.addEventListener('resize',()=>{if(currentLayers.length)renderOverlay()});
+
+// ════════════════════════════════════════════════════════════════
+// EXPORT PDF
+// ════════════════════════════════════════════════════════════════
+pdfBtn.addEventListener('click',()=>{
+  if(!currentLayers.length)return;
+
+  const meta={
+    location:document.getElementById('m-location').value,
+    formation:document.getElementById('m-formation').value,
+    operator:document.getElementById('m-operator').value,
+    date:document.getElementById('m-date').value,
+    age:document.getElementById('m-age').value,
+    notes:document.getElementById('m-notes').value,
+  };
+
+  // Capturer l'image + overlay en base64
+  const capCanvas=document.createElement('canvas');
+  const cW=mainImg.naturalWidth, cH=mainImg.naturalHeight;
+  capCanvas.width=cW;capCanvas.height=cH;
+  const cCtx=capCanvas.getContext('2d');
+  cCtx.drawImage(mainImg,0,0,cW,cH);
+
+  // Dessiner les zones sur le canvas
+  const COLS=4,ROWS=6;
+  const cellW=cW/COLS,cellH=cH/ROWS;
+  for(let row=0;row<ROWS;row++){
+    for(let col=0;col<COLS;col++){
+      const depthFrac=(row+0.5)/ROWS;
+      let best=currentLayers[0],bestDist=Math.abs((currentLayers[0].depthPct/100)-depthFrac);
+      for(const l of currentLayers){const d=Math.abs((l.depthPct/100)-depthFrac);if(d<bestDist){bestDist=d;best=l}}
+      const x=col*cellW,y=row*cellH;
+      cCtx.fillStyle=best.hex;
+      cCtx.globalAlpha=0.35;
+      cCtx.fillRect(x+2,y+2,cellW-4,cellH-4);
+      cCtx.globalAlpha=1;
+      const fontSize=Math.min(cellW,cellH)*0.14;
+      const textColor=best.munsell.value<5?'#ffffff':'#000000';
+      cCtx.font=`bold ${fontSize}px monospace`;
+      cCtx.fillStyle=textColor;
+      cCtx.textAlign='center';
+      cCtx.fillText(best.munsell.notation,x+cellW/2,y+cellH/2);
+      cCtx.font=`${fontSize*0.8}px monospace`;
+      cCtx.fillText(best.surfacePct+'%',x+cellW/2,y+cellH/2+fontSize*1.1);
+    }
+  }
+  const annotatedImg=capCanvas.toDataURL('image/jpeg',0.85);
+
+  const dateStr=new Date().toLocaleDateString('fr-FR',{day:'2-digit',month:'long',year:'numeric'});
+  const rowsHtml=currentLayers.map(l=>`
+    <tr>
+      <td style="text-align:center;font-weight:700">${l.id}</td>
+      <td style="text-align:center"><div style="width:26px;height:26px;border-radius:5px;background:${l.hex};margin:auto;border:1px solid rgba(0,0,0,0.1)"></div></td>
+      <td style="font-family:monospace;font-weight:700">${l.munsell.notation}</td>
+      <td>${l.munsell.name}</td>
+      <td style="text-align:center">${l.munsell.value}</td>
+      <td style="text-align:center">${l.munsell.chroma}</td>
+      <td style="text-align:center;font-weight:700;color:#0F6E56">${l.surfacePct}%</td>
+      <td style="font-family:monospace;font-size:9px">${l.r},${l.g},${l.b}</td>
+      <td style="text-align:center">${l.munsell.confidence}%</td>
+    </tr>`).join('');
+
+  const colorBarHtml=currentLayers.slice(0,20).map(l=>`<div style="flex:${l.surfacePct};background:${l.hex};height:100%"></div>`).join('');
+
+  const html=`<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8">
+  <title>Rapport GeoStrat Munsell</title>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{font-family:'Helvetica Neue',Arial,sans-serif;color:#1a1a1a;padding:24px;font-size:11px}
+    .hdr{display:flex;align-items:center;justify-content:space-between;border-bottom:2.5px solid #1D9E75;padding-bottom:12px;margin-bottom:16px}
+    .hdr h1{font-size:22px;font-weight:800;color:#0F6E56;font-family:Georgia,serif}
+    .badge{background:#1D9E75;color:#fff;padding:3px 9px;border-radius:4px;font-size:9px;font-weight:800;letter-spacing:1px}
+    .sec{font-size:12px;font-weight:700;color:#0F6E56;margin:14px 0 8px;border-left:3px solid #1D9E75;padding-left:7px}
+    .meta{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px}
+    .mc{background:#f5faf8;border:1px solid #c9e8dd;border-radius:5px;padding:7px 9px}
+    .mc .l{font-size:8px;color:#0F6E56;font-weight:700;text-transform:uppercase;letter-spacing:0.5px}
+    .mc .v{font-size:11px;font-weight:600;margin-top:2px}
+    .photo{text-align:center;margin:10px 0}
+    .photo img{max-width:100%;max-height:280px;border-radius:6px;border:1px solid #ddd}
+    .cbar{display:flex;height:12px;border-radius:5px;overflow:hidden;margin-bottom:12px}
+    .stats{display:flex;gap:8px;margin-bottom:10px}
+    .stat{flex:1;background:#f5faf8;border-radius:6px;padding:8px;text-align:center;border:1px solid #c9e8dd}
+    .stat .n{font-size:20px;font-weight:800;color:#0F6E56}
+    .stat .l{font-size:8px;color:#666;text-transform:uppercase;margin-top:2px}
+    table{width:100%;border-collapse:collapse}
+    th{background:#0F6E56;color:#fff;padding:5px 4px;text-align:left;font-size:8px;font-weight:700;text-transform:uppercase}
+    td{padding:4px 4px;border-bottom:1px solid #eee;font-size:10px;vertical-align:middle}
+    tr:nth-child(even) td{background:#f9f9f9}
+    .note{background:#fff9e6;border:1px solid #f0d060;border-radius:5px;padding:7px 9px;margin-top:12px;font-size:9px;color:#856404;line-height:1.5}
+    .footer{margin-top:14px;border-top:1px solid #ddd;padding-top:7px;font-size:8px;color:#aaa;display:flex;justify-content:space-between}
+  </style></head><body>
+  <div class="hdr">
+    <div><h1>🪨 GeoStrat Munsell</h1><div style="font-size:10px;color:#666;margin-top:3px">Rapport d'analyse chromatique — K-means CIELAB</div></div>
+    <div style="text-align:right"><div class="badge">CIELAB ΔE · K-MEANS</div><div style="font-size:9px;color:#999;margin-top:5px">${dateStr}</div></div>
+  </div>
+  <div class="sec">Métadonnées du relevé</div>
+  <div class="meta">
+    <div class="mc"><div class="l">Localisation</div><div class="v">${meta.location||'—'}</div></div>
+    <div class="mc"><div class="l">Formation</div><div class="v">${meta.formation||'—'}</div></div>
+    <div class="mc"><div class="l">Opérateur</div><div class="v">${meta.operator||'—'}</div></div>
+    <div class="mc"><div class="l">Date terrain</div><div class="v">${meta.date||'—'}</div></div>
+    <div class="mc"><div class="l">Âge estimé</div><div class="v">${meta.age||'—'}</div></div>
+    <div class="mc"><div class="l">Nb couleurs</div><div class="v">${currentLayers.length}</div></div>
+  </div>
+  <div class="sec">Photo annotée</div>
+  <div class="photo"><img src="${annotatedImg}"/></div>
+  <div class="sec">Composition chromatique</div>
+  <div class="cbar">${colorBarHtml}</div>
+  <div class="stats">
+    <div class="stat"><div class="n">${currentLayers.length}</div><div class="l">Couleurs</div></div>
+    <div class="stat"><div class="n">${Math.round(currentLayers.reduce((a,b)=>a+b.munsell.confidence,0)/currentLayers.length)}%</div><div class="l">Confiance moy.</div></div>
+    <div class="stat"><div class="n">${[...new Set(currentLayers.map(l=>l.munsell.hue))].length}</div><div class="l">Teintes</div></div>
+    <div class="stat"><div class="n">${currentLayers[0]?.surfacePct||0}%</div><div class="l">1ère couleur</div></div>
+  </div>
+  <div class="sec">Résultats — Notation Munsell</div>
+  <table><thead><tr><th>#</th><th>Coul.</th><th>Munsell</th><th>Lithologie</th><th>V</th><th>C</th><th>Surface</th><th>RVB</th><th>Conf.</th></tr></thead>
+  <tbody>${rowsHtml}</tbody></table>
+  ${meta.notes?`<div class="sec">Observations</div><div style="background:#f9f9f9;border-radius:5px;padding:9px;font-size:11px;line-height:1.6;border:1px solid #eee">${meta.notes}</div>`:''}
+  <div class="note">⚠ Valeurs Munsell calculées par correspondance CIELAB ΔE (CIE76) · K-means++ · Valider avec colorimètre ASTM D1535-14 pour mesure certifiée.</div>
+  <div class="footer"><span>GeoStrat Munsell v1.0</span><span>RGB → XYZ → CIELAB D65 → Table Munsell Renotation</span></div>
+  </body></html>`;
+
+  const win=window.open('','_blank');
+  win.document.write(html);
+  win.document.close();
+  win.focus();
+  setTimeout(()=>win.print(),800);
+});
+</script>
+</body>
+</html>
